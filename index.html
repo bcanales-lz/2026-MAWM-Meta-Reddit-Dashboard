@@ -242,7 +242,7 @@ tr:last-child td{border-bottom:none;}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <script>
 // ── REAL DATA — sourced from Rockerbox MTA ──
-// Campaign launch: Aug 3, 2026. MTA data through Sep 12, 2026.
+// Campaign launch: Aug 3, 2026. MTA data through Sep 17, 2026.
 // Reddit reach/freq: NOT available from Snowflake CAM_SPEND_DAILY; reach set to 0.
 // Reddit ad-level ROAS: platform data not available via Snowflake for this update; static arrays reflect Aug 3–16 ad report.
 // Meta creative ROAS: Meta Ads API website_purchase_roas (platform only, not MTA). Creative data Aug 3–Sep 12.
@@ -340,16 +340,16 @@ const PERIODS = {
     ],
     ads: [].concat(_REDDIT_ADS_PRS, _REDDIT_ADS_PRS_MAX, _REDDIT_ADS_RET, _META_ADS)
   },
-  // Since Launch = Aug 3–Sep 12
+  // Since Launch = Aug 3–Sep 17
   sl:{
-    label:"Since Launch", range:"Aug 3 – Sep 12, 2026",
+    label:"Since Launch", range:"Aug 3 – Sep 17, 2026",
     adsets:[
-      {label:'Reddit PRS - Older Parents',      channel:'reddit', type:'PRS', color:'#FF4500', spend:28055.50, imp:901611,  reach:0, freq:0, cpm:31.12, ctr:1.088, conv:79.69, ltv:21633.94, roas:0.771},
-      {label:'Reddit PRS - Family + Sandwich',  channel:'reddit', type:'PRS', color:'#FF6534', spend:22546.62, imp:724774,  reach:0, freq:0, cpm:31.12, ctr:1.088, conv:57.15, ltv:13796.42, roas:0.612},
-      {label:'Reddit PRS Max',                  channel:'reddit', type:'PRS', color:'#FF8C00', spend:26291.54, imp:1570580, reach:0, freq:0, cpm:16.74, ctr:0.650, conv:89.44, ltv:22973.76, roas:0.874},
-      {label:'Reddit - Retargeting',            channel:'reddit', type:'RET', color:'#c0392b', spend:25761,    imp:1150953, reach:0, freq:0, cpm:22.38, ctr:0.623, conv:0,     ltv:0,        roas:0},
-      {label:'Meta - MAWM Retargeting',         channel:'meta',   type:'RET', color:'#2473ae', spend:4707.84,  imp:186323,  reach:23501, freq:7.928, cpm:25.40, ctr:0.94, conv:44.42, ltv:9433.93,  roas:2.004},
-      {label:'Meta - EP Evergreen Retargeting', channel:'meta',   type:'RET', color:'#0a5bc4', spend:365.44,   imp:9463,    reach:1983,  freq:4.772, cpm:37.77, ctr:1.65, conv:2.24,  ltv:637.15,   roas:1.743}
+      {label:'Reddit PRS - Older Parents',      channel:'reddit', type:'PRS', color:'#FF4500', spend:28055.50, imp:901611,  reach:0, freq:0, cpm:31.12, ctr:1.088, conv:89.41, ltv:23635.85, roas:0.760},
+      {label:'Reddit PRS - Family + Sandwich',  channel:'reddit', type:'PRS', color:'#FF6534', spend:22546.62, imp:724774,  reach:0, freq:0, cpm:31.12, ctr:1.088, conv:63.94, ltv:16330.92, roas:0.679},
+      {label:'Reddit PRS Max',                  channel:'reddit', type:'PRS', color:'#FF8C00', spend:26291.54, imp:1570580, reach:0, freq:0, cpm:16.74, ctr:0.650, conv:117.71, ltv:30358.05, roas:0.930},
+      {label:'Reddit - Retargeting',            channel:'reddit', type:'RET', color:'#c0392b', spend:25761,    imp:1150953, reach:0, freq:0, cpm:22.38, ctr:0.623, conv:11.68, ltv:3961.25,  roas:0.440},
+      {label:'Meta - MAWM Retargeting',         channel:'meta',   type:'RET', color:'#2473ae', spend:4707.84,  imp:186323,  reach:23501, freq:7.928, cpm:25.40, ctr:0.94, conv:54.20, ltv:11156.15, roas:2.078},
+      {label:'Meta - EP Evergreen Retargeting', channel:'meta',   type:'RET', color:'#0a5bc4', spend:365.44,   imp:9463,    reach:1983,  freq:4.772, cpm:37.77, ctr:1.65, conv:2.24,  ltv:637.15,   roas:1.619}
     ],
     ads: [].concat(_REDDIT_ADS_PRS, _REDDIT_ADS_PRS_MAX, _REDDIT_ADS_RET, _META_ADS)
   },
