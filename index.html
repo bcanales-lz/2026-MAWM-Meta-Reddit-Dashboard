@@ -96,6 +96,8 @@ tr.camp td{background:var(--bg2);font-weight:600;font-size:11px;color:var(--tx2)
 <div class="tiles">
   <div class="tile"><p class="tile-l">Total spend</p><p class="tile-v muted" id="t-spend">—</p><p class="tile-d" id="d-spend"></p></div>
   <div class="tile"><p class="tile-l">Impressions</p><p class="tile-v muted" id="t-imp">—</p><p class="tile-d" id="d-imp"></p></div>
+  <div class="tile"><p class="tile-l">Reach &asymp;</p><p class="tile-v muted" id="t-reach">—</p><p class="tile-d"></p></div>
+  <div class="tile"><p class="tile-l">Frequency &asymp;</p><p class="tile-v muted" id="t-freq">—</p><p class="tile-d"></p></div>
   <div class="tile"><p class="tile-l">CTR</p><p class="tile-v muted" id="t-ctr">—</p><p class="tile-d" id="d-ctr"></p></div>
   <div class="tile"><p class="tile-l" id="l-conv">MTA Conversions</p><p class="tile-v muted" id="t-conv">—</p><p class="tile-d" id="d-conv"></p></div>
   <div class="tile"><p class="tile-l" id="l-ltv">Revenue (MTA)</p><p class="tile-v muted" id="t-ltv">—</p><p class="tile-d" id="d-ltv"></p></div>
@@ -293,6 +295,24 @@ const CREATIVES = [
     ['Soccer Mom · Sandwich Gen (Push Notif)',        253.61, 10744,  54, 2.67, null]]}
 ];
 
+// Deduplicated Reddit reach (Reddit Ads API, America/Los_Angeles, pulled Nov 30).
+// [impressions, reach] from the same pull so frequency = imp / reach is internally consistent.
+// Meta API cannot dedupe a subset of ad sets inside a shared campaign, so Meta buckets sum ad-set reach (upper bound).
+const DEDUP = {
+  sl: {rPRS:[1907818,867421], rRET:[91386,9385], rTOT:[1999253,877653],
+       camp:{'Reddit PROS Qstart':[815491,280818],'Reddit PROS Max':[1091645,669868],'Reddit RET':[91386,9385]}},
+  l7d:{rPRS:[1001945,453014], rRET:[43909,6357], rTOT:[1045858,459445],
+       camp:{'Reddit PROS Qstart':[417753,155928],'Reddit PROS Max':[584186,341400],'Reddit RET':[43909,6357]}},
+  p7d:{rPRS:[1025424,503730], rRET:[53350,7760], rTOT:[1078774,512720],
+       camp:{'Reddit PROS Qstart':[454005,182259],'Reddit PROS Max':[571419,380545],'Reddit RET':[53350,7760]}}
+};
+// returns {reach, freq, dedup:boolean}
+function reachFor(kind,id,sumObj){
+  var d=DEDUP[CUR_KEY], v=kind==='bucket'?d[id]:d.camp[id];
+  if(v) return {reach:v[1], freq:v[0]/v[1], dedup:true};
+  return {reach:sumObj.reach, freq:sumObj.reach?sumObj.imp/sumObj.reach:0, dedup:false};
+}
+
 // Overview buckets
 const BUCKETS = [
   {id:'rPRS', label:'Reddit Prospecting', channel:'reddit', type:'PRS', color:'#FF4500', keys:['rOP','rFB','rKW','rMX']},
@@ -301,7 +321,7 @@ const BUCKETS = [
   {id:'mRET', label:'Meta Retargeting',   channel:'meta',   type:'RET', color:'#0a5bc4', keys:['mRT','mRB']}
 ];
 
-var CHARTS={}, CUR_KEY='l7d', CUR_TAB='s';
+var CHARTS={}, CUR_KEY='sl', CUR_TAB='s';
 
 function fmt$(n){return n>=1e6?'$'+(n/1e6).toFixed(1)+'M':n>=1000?'$'+(n/1000).toFixed(1)+'k':'$'+n.toFixed(0);}
 function fmtFull$(n){return'$'+Math.round(n).toLocaleString('en-US');}
@@ -368,6 +388,9 @@ function renderAll(){
   document.getElementById('l-roas').textContent='ROAS (MTA)'+sfx;
   function set(id,v){var el=document.getElementById(id);el.textContent=v;el.classList.toggle('muted',v==='—');}
   set('t-spend',fmt$(tot.spend)); set('t-imp',fmtBig(tot.imp)); set('t-ctr',fmtPct(tot.ctr));
+  var meta=agg(rows.filter(function(r){return r.channel==='meta';}),''), rd=DEDUP[CUR_KEY].rTOT;
+  var totReach=rd[1]+meta.reach, totImpR=rd[0]+meta.imp;
+  set('t-reach',fmtBig(totReach)); set('t-freq',(totImpR/totReach).toFixed(2));
   set('t-conv',tot.mta?Math.round(tot.conv).toLocaleString():'—');
   set('t-ltv',tot.mta?fmt$(tot.ltv):'—'); set('t-roas',fmtRoas(tot.roas));
   var d={spend:'',imp:'',ctr:'',conv:'',ltv:'',roas:''};
@@ -412,13 +435,16 @@ function buildCard(a,p){
     +'<div><div class="inset-l">Impressions</div><div class="inset-v" style="font-size:14px;">'+fmtBig(a.imp)+'</div></div>'
     +'<div><div class="inset-l">CTR</div><div class="inset-v" style="font-size:14px;">'+fmtPct(a.ctr)+'</div></div>'
     +'<div><div class="inset-l">CPM</div><div class="inset-v" style="font-size:14px;">'+fmtCpm(a.cpm)+'</div></div>'
+    +(function(){var rf=reachFor('bucket',a.id,a),pre=rf.dedup?'':'≈';
+      return '<div><div class="inset-l">Reach'+(rf.dedup?'':' (sum)')+'</div><div class="inset-v" style="font-size:14px;">'+pre+fmtBig(rf.reach)+'</div></div>'
+      +'<div><div class="inset-l">Frequency</div><div class="inset-v" style="font-size:14px;">'+pre+(rf.freq?rf.freq.toFixed(2):'—')+'</div></div>';})()
     +'</div></div>';
 }
 function renderCards(){
   var b=bucketRows(CUR_KEY), p=CUR_KEY==='l7d'?bucketRows('p7d'):null;
   document.getElementById('cardsPRS').innerHTML=b.filter(function(x){return x.type==='PRS';}).map(function(x){var i=b.indexOf(x);return buildCard(x,p?p[i]:null);}).join('');
   document.getElementById('cardsRET').innerHTML=b.filter(function(x){return x.type==='RET';}).map(function(x){var i=b.indexOf(x);return buildCard(x,p?p[i]:null);}).join('');
-  document.getElementById('cardFoot').innerHTML='Reddit Prospecting = Older Parents + Family Builders/Sandwich + Keywords/Communities (BFCM) + Reddit Max. Meta Prospecting = ASC Personal Services + ASC Personal Services (BFCM). Retargeting buckets = evergreen + BFCM EP Page/Cart Abandoners ad sets. Frequency is not summed across ad sets because audiences overlap.';
+  document.getElementById('cardFoot').innerHTML='Reddit Prospecting = Older Parents + Family Builders/Sandwich + Keywords/Communities (BFCM) + Reddit Max. Meta Prospecting = ASC Personal Services + ASC Personal Services (BFCM). Retargeting buckets = evergreen + BFCM EP Page/Cart Abandoners ad sets. Reddit reach and frequency are deduplicated across the bucket&rsquo;s ad sets (Reddit Ads API). Meta reach marked &asymp; sums ad-set reach and overstates unique people, because the Meta API can&rsquo;t dedupe a subset of ad sets inside a shared campaign. Top-line Reach adds Reddit (deduped) and Meta (summed) and does not dedupe across platforms.';
 }
 
 function renderAdsetTable(){
@@ -426,7 +452,7 @@ function renderAdsetTable(){
   rows.forEach(function(a,i){
     if(a.camp!==lastCamp){
       var cr=rows.filter(function(r){return r.camp===a.camp;}), c=agg(cr,a.camp), cp=prev?agg(prev.filter(function(r){return r.camp===a.camp;}),''):null;
-      html+='<tr class="camp"><td colspan="3">'+a.camp+'</td><td class="r">'+fmtFull$(c.spend)+'</td><td class="r">'+fmtBig(c.imp)+'</td><td class="r">—</td><td class="r">—</td><td class="r">'+fmtCpm(c.cpm)+'</td><td class="r">'+fmtPct(c.ctr)+'</td><td class="r">'+(c.mta?Math.round(c.conv):'—')+'</td><td class="r">'+(c.mta?fmtFull$(c.ltv):'—')+'</td><td class="r">'+fmtRoas(c.roas)+'</td></tr>';
+      html+='<tr class="camp"><td colspan="3">'+a.camp+'</td><td class="r">'+fmtFull$(c.spend)+'</td><td class="r">'+fmtBig(c.imp)+'</td>'+(function(){var rf=reachFor('camp',a.camp,c),pre=rf.dedup?'':'≈';return '<td class="r">'+pre+fmtBig(rf.reach)+'</td><td class="r">'+pre+(rf.freq?rf.freq.toFixed(2):'—')+'</td>';})()+'<td class="r">'+fmtCpm(c.cpm)+'</td><td class="r">'+fmtPct(c.ctr)+'</td><td class="r">'+(c.mta?Math.round(c.conv):'—')+'</td><td class="r">'+(c.mta?fmtFull$(c.ltv):'—')+'</td><td class="r">'+fmtRoas(c.roas)+'</td></tr>';
       lastCamp=a.camp;
     }
     var w='—'; if(prev&&a.mta){w=wow(a.roas,prev[i].roas,true)||'—';}
@@ -494,7 +520,7 @@ function renderCharts(){
   }
 }
 
-setPeriod('l7d');
+setPeriod('sl');
 </script>
 </body>
 </html>
